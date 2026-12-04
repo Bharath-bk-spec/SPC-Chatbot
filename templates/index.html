@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPC Puttur – College Enquiry Chatbot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens — SPC Puttur colour palette ────────────────── */
+    :root {
+      --clr-primary:      #1a3a6e;   /* deep navy – dominant */
+      --clr-primary-dark: #0f2347;
+      --clr-accent:       #c8972a;   /* gold / amber */
+      --clr-accent-light: #f0d080;
+      --clr-white:        #ffffff;
+      --clr-bg:           #f5f7fb;
+      --clr-surface:      #ffffff;
+      --clr-border:       #dde3f0;
+      --clr-text:         #1c2744;
+      --clr-muted:        #6b7a99;
+      --clr-user-bubble:  #1a3a6e;
+      --clr-bot-bubble:   #eef1fb;
+
+      --radius-sm:  8px;
+      --radius-md:  14px;
+      --radius-lg:  20px;
+      --radius-xl:  28px;
+
+      --shadow-sm:  0 2px 8px rgba(26,58,110,.08);
+      --shadow-md:  0 6px 24px rgba(26,58,110,.12);
+      --shadow-lg:  0 16px 48px rgba(26,58,110,.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: var(--clr-bg);
+      color: var(--clr-text);
+    }
+
+    /* ── Page layout ─────────────────────────────────────────── */
+    .page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 1rem 2rem;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(26,58,110,.12) 0%, transparent 70%),
+        var(--clr-bg);
+    }
+
+    /* ── College header bar ───────────────────────────────────── */
+    .college-header {
+      width: 100%;
+      max-width: 860px;
+      background: var(--clr-primary);
+      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+      padding: 1.2rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .college-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(200,151,42,.18) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .header-logo {
+  width: 90px;
+  height: 90px;
+  background: white;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.header-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+    .header-text { flex: 1; }
+    .header-text h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--clr-white);
+      line-height: 1.3;
+    }
+    .header-text p {
+      font-size: .73rem;
+      color: var(--clr-accent-light);
+      margin-top: .1rem;
+      letter-spacing: .3px;
+    }
+    .header-badges {
+      display: flex; flex-direction: column; align-items: flex-end; gap: .3rem;
+    }
+    .badge {
+      font-size: .62rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      padding: .18rem .55rem;
+      border-radius: 100px;
+      color: var(--clr-primary-dark);
+    }
+    .badge-naac  { background: var(--clr-accent); }
+    .badge-iso   { background: var(--clr-accent-light); }
+
+    /* ── Chatbot card ─────────────────────────────────────────── */
+    .chat-card {
+      width: 100%; max-width: 860px;
+      background: var(--clr-surface);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      margin-top: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--clr-border);
+    }
+
+    /* ── Chat sub-header ──────────────────────────────────────── */
+    .chat-subheader {
+      background: var(--clr-primary-dark);
+      padding: .85rem 1.5rem;
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .bot-avatar {
+  width: 52px;
+  height: 52px;
+  background: white;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.bot-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+    .bot-info h2 {
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--clr-white);
+    }
+    .bot-info p { font-size: .72rem; color: #8fa8d4; }
+    .online-dot {
+      width: 9px; height: 9px;
+      background: #43d97a;
+      border-radius: 50%;
+      margin-left: auto;
+      box-shadow: 0 0 0 2px rgba(67,217,122,.3);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 2px rgba(67,217,122,.3); }
+      50%      { box-shadow: 0 0 0 5px rgba(67,217,122,.1); }
+    }
+
+    /* ── Quick topics strip ───────────────────────────────────── */
+    .quick-topics {
+      background: #f8f9fd;
+      border-bottom: 1px solid var(--clr-border);
+      padding: .65rem 1.2rem;
+      display: flex; gap: .5rem;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .quick-topics::-webkit-scrollbar { display: none; }
+    .quick-btn {
+      background: var(--clr-white);
+      border: 1.5px solid var(--clr-border);
+      border-radius: 100px;
+      padding: .3rem .85rem;
+      font-size: .72rem;
+      font-weight: 500;
+      color: var(--clr-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .2s ease;
+      flex-shrink: 0;
+    }
+    .quick-btn:hover {
+      background: var(--clr-primary);
+      color: var(--clr-white);
+      border-color: var(--clr-primary);
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(26,58,110,.2);
+    }
+
+    /* ── Message area ─────────────────────────────────────────── */
+    #chat-messages {
+      flex: 1;
+      min-height: 380px;
+      max-height: 480px;
+      overflow-y: auto;
+      padding: 1.5rem 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: .9rem;
+      scroll-behavior: smooth;
+    }
+    #chat-messages::-webkit-scrollbar { width: 5px; }
+    #chat-messages::-webkit-scrollbar-track { background: transparent; }
+    #chat-messages::-webkit-scrollbar-thumb {
+      background: var(--clr-border); border-radius: 10px;
+    }
+
+    /* ── Message bubbles ──────────────────────────────────────── */
+.msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: .55rem;
+  animation: fadeUp .3s ease both;
+  width: 100%;
+}
+    
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .msg-row.user {
+  flex-direction: row;
+  justify-content: flex-end;
+}
+
+    .bubble-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: white;
+  border: 2px solid #dbe3f3;
+}
+
+.bubble-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.msg-row.user .bubble-avatar {
+  background: #1a3a6e;
+}
+
+.msg-row.bot .bubble-avatar {
+  background: white;
+}
+.msg-row.user {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.msg-row.bot {
+  margin-right: auto;
+  width: fit-content;
+  max-width: 100%;
+}
+
+   .bubble {
+  min-width: 80px;
+  max-width: 420px;
+  padding: .72rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: .88rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+    
+    .msg-row.bot  .bubble {
+      background: var(--clr-bot-bubble);
+      color: var(--clr-text);
+      border-bottom-left-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .msg-row.user .bubble {
+      background: var(--clr-user-bubble);
+      color: var(--clr-white);
+      border-bottom-right-radius: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .bubble-time {
+      font-size: .62rem;
+      color: var(--clr-muted);
+      margin-top: .25rem;
+      display: block;
+    }
+    .msg-row.user .bubble-time { text-align: right; color: rgba(255,255,255,.55); }
+
+    /* ── Typing indicator ─────────────────────────────────────── */
+    .typing-indicator {
+      display: flex; gap: 4px; align-items: center;
+      padding: .65rem .9rem;
+    }
+    .typing-indicator span {
+      width: 7px; height: 7px;
+      background: var(--clr-muted);
+      border-radius: 50%;
+      animation: bounce .9s ease-in-out infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: .15s; }
+    .typing-indicator span:nth-child(3) { animation-delay: .30s; }
+    @keyframes bounce {
+      0%,100% { transform: translateY(0); }
+      40%      { transform: translateY(-6px); }
+    }
+    .msg-row.user .bubble-time {
+  text-align: right;
+  color: #6b7a99;
+  margin-right: 6px;
+  font-weight: 500;
+}
+
+    /* ── Input row ────────────────────────────────────────────── */
+    .input-row {
+      border-top: 1px solid var(--clr-border);
+      padding: 1rem 1.2rem;
+      display: flex; gap: .7rem; align-items: center;
+      background: var(--clr-surface);
+    }
+    #user-input {
+      flex: 1;
+      border: 1.5px solid var(--clr-border);
+      border-radius: var(--radius-xl);
+      padding: .65rem 1.1rem;
+      font-size: .88rem;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      color: var(--clr-text);
+      background: var(--clr-bg);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    #user-input:focus {
+      border-color: var(--clr-primary);
+      box-shadow: 0 0 0 3px rgba(26,58,110,.1);
+    }
+    #user-input::placeholder { color: var(--clr-muted); }
+
+    #send-btn {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--clr-primary);
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--clr-white);
+      font-size: 1rem;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(26,58,110,.3);
+    }
+    #send-btn:hover {
+      background: var(--clr-accent);
+      transform: scale(1.07);
+      box-shadow: 0 4px 14px rgba(200,151,42,.4);
+    }
+    #send-btn:active { transform: scale(.95); }
+    #send-btn svg { width: 18px; height: 18px; }
+
+    /* ── Footer ───────────────────────────────────────────────── */
+    .chat-footer {
+      background: #f8f9fd;
+      border-top: 1px solid var(--clr-border);
+      padding: .55rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: .4rem;
+    }
+    .chat-footer p {
+      font-size: .68rem; color: var(--clr-muted);
+    }
+    .chat-footer a {
+      color: var(--clr-primary); font-weight: 600; text-decoration: none;
+    }
+    .footer-links { display: flex; gap: 1rem; }
+    .footer-links a {
+      font-size: .68rem;
+      color: var(--clr-muted);
+      text-decoration: none;
+      transition: color .2s;
+    }
+    .footer-links a:hover { color: var(--clr-primary); }
+
+    /* ── Welcome card (initial state) ────────────────────────── */
+    .welcome-card {
+      background: linear-gradient(135deg, #eef2ff 0%, #f8f0dc 100%);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-md);
+      padding: 1.2rem 1.4rem;
+      margin-bottom: .5rem;
+      display: flex; gap: 1rem; align-items: flex-start;
+    }
+    .welcome-icon { font-size: 2rem; flex-shrink: 0; }
+    .welcome-card h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem; color: var(--clr-primary);
+      margin-bottom: .3rem;
+    }
+    .welcome-icon img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+  padding: 6px;
+}
+    .welcome-card p { font-size: .82rem; color: var(--clr-muted); line-height: 1.6; }
+    .welcome-tags {
+      display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem;
+    }
+    .wtag {
+      font-size: .67rem; font-weight: 600;
+      padding: .2rem .6rem;
+      border-radius: 100px;
+      background: var(--clr-primary);
+      color: var(--clr-white);
+    }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      .college-header { padding: 1rem 1.1rem; }
+      .header-text h1 { font-size: .92rem; }
+      .header-badges { display: none; }
+      .bubble { max-width: 88%; }
+      #chat-messages { padding: 1rem; min-height: 320px; max-height: 400px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- College header -->
+  <header class="college-header">
+    <div class="header-logo">
+  <img src="{{ url_for('static', filename='college-logo.png') }}" alt="College Logo">
+</div>
+    <div class="header-text">
+      <h1>St. Philomena College (Autonomous), Puttur</h1>
+      <p>Managed by Catholic Board of Education · Affiliated to Mangalore University</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-naac">NAAC 'A' Grade</span>
+      <span class="badge badge-iso">ISO 9001:2015</span>
+    </div>
+  </header>
+
+  <!-- Chatbot card -->
+  <div class="chat-card">
+
+    <!-- Sub-header -->
+    <div class="chat-subheader">
+      <div class="bot-avatar">
+  <img src="{{ url_for('static', filename='assistant-logo.png') }}" alt="Assistant Logo">
+</div>
+      <div class="bot-info">
+        <h2>SPC Enquiry Assistant</h2>
+        <p>Your 24×7 College Virtual Guide</p>
+      </div>
+      <div class="online-dot" title="Online"></div>
+    </div>
+
+    <!-- Quick topics -->
+    <div class="quick-topics">
+      <button class="quick-btn" onclick="quickAsk('Tell me about the college')"> About SPC</button>
+      <button class="quick-btn" onclick="quickAsk('What UG courses are available?')"> UG Courses</button>
+      <button class="quick-btn" onclick="quickAsk('What PG courses are available?')"> PG Courses</button>
+      <button class="quick-btn" onclick="quickAsk('How to apply for admission?')"> Admissions</button>
+      <button class="quick-btn" onclick="quickAsk('What are the fees?')"> Fees</button>
+      <button class="quick-btn" onclick="quickAsk('Is hostel available?')"> Hostel</button>
+      <button class="quick-btn" onclick="quickAsk('Tell me about placements')"> Placements</button>
+      <button class="quick-btn" onclick="quickAsk('Contact details')"> Contact</button>
+      <button class="quick-btn" onclick="quickAsk('Scholarships available')"> Scholarships</button>
+      <button class="quick-btn" onclick="quickAsk('Library facility')"> Library</button>
+    </div>
+
+    <!-- Messages -->
+    <div id="chat-messages">
+      <!-- Welcome card (shown by JS) -->
+      <div class="welcome-card">
+        <div class="welcome-icon">
+  <img src="static/assistant-logo.png" alt="Assistant Logo">
+</div>
+        <div>
+          <h3>Welcome to SPC Puttur Chatbot!</h3>
+          <p>I can answer all your queries about St. Philomena College — admissions, courses, fees, facilities, and more. Ask me anything!</p>
+          <div class="welcome-tags">
+            <span class="wtag">Admissions Open 2026-27</span>
+            <span class="wtag">UG &amp; PG Courses</span>
+            <span class="wtag">Scholarships Available</span>
+          </div>
+        </div>
+      </div>
+      <!-- Bot greeting will be injected here -->
+    </div>
+
+    <!-- Input -->
+    <div class="input-row">
+      <input
+        type="text"
+        id="user-input"
+        placeholder="Ask about admissions, courses, fees, hostel…"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="send-btn" title="Send" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="chat-footer">
+      <p> <a href="https://spcputtur.ac.in" target="_blank">Official Website</a></p>
+      <div class="footer-links">
+        
+        <a href="tel:9901380340">UG Admissions(Ph.No)</a>
+        <a href="tel:8050601640">PG Admissions(Ph.No)</a>
+      </div>
+    </div>
+
+  </div><!-- .chat-card -->
+
+</div><!-- .page -->
+
+<script>
+  const messagesEl = document.getElementById('chat-messages');
+  const inputEl    = document.getElementById('user-input');
+  const sendBtn    = document.getElementById('send-btn');
+
+  /* ── Helpers ─────────────────────────────────────────── */
+  function now() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function appendMessage(text, role) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'bubble-avatar';
+
+  if (role === 'bot') {
+    avatar.innerHTML = `
+      <img src="/static/assistant-logo.png" alt="Bot">
+    `;
+  } else {
+    avatar.innerHTML = `
+      <img src="/static/user-logo.png" alt="User">
+    `;
+  }
+
+  const wrap = document.createElement('div');
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  const ts = document.createElement('span');
+  ts.className = 'bubble-time';
+  ts.textContent = now();
+
+  wrap.appendChild(bubble);
+  wrap.appendChild(ts);
+
+  if (role === 'bot') {
+    row.appendChild(avatar);
+    row.appendChild(wrap);
+  } else {
+    row.appendChild(wrap);
+    row.appendChild(avatar);
+  }
+
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+
+  return row;
+}
+
+  function showTyping() {
+  const row = document.createElement('div');
+  row.className = 'msg-row bot';
+  row.id = 'typing-row';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'bubble-avatar';
+
+  avatar.innerHTML = `
+    <img src="/static/assistant-logo.png" alt="Bot">
+  `;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+
+  const dots = document.createElement('div');
+  dots.className = 'typing-indicator';
+  dots.innerHTML = '<span></span><span></span><span></span>';
+
+  bubble.appendChild(dots);
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+  function removeTyping() {
+    const t = document.getElementById('typing-row');
+    if (t) t.remove();
+  }
+
+  /* ── Send message ────────────────────────────────────── */
+  async function sendMessage(text) {
+    const msg = (text || inputEl.value).trim();
+    if (!msg) return;
+
+    inputEl.value = '';
+    appendMessage(msg, 'user');
+    inputEl.disabled = true;
+    sendBtn.disabled = true;
+    showTyping();
+
+    try {
+      const res  = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      removeTyping();
+      // Slight delay for natural feel
+      setTimeout(() => appendMessage(data.response, 'bot'), 120);
+    } catch (err) {
+      removeTyping();
+      appendMessage('!!! Unable to connect. Please try again or contact the college at 08251230340.', 'bot');
+    } finally {
+      inputEl.disabled = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+  }
+
+  function quickAsk(q) { sendMessage(q); }
+
+  /* ── Event listeners ─────────────────────────────────── */
+  sendBtn.addEventListener('click', () => sendMessage());
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  /* ── Initial bot greeting ────────────────────────────── */
+  setTimeout(() => {
+    appendMessage(
+      "Hello!  I'm your SPC Puttur virtual assistant. I can help you with:\n\n• Courses & Admissions\n• Fees & Scholarships\n• Hostel & Facilities\n• Placements & Career Support\n\nAdmissions for 2026-27 are OPEN! What would you like to know?",
+      'bot'
+    );
+  }, 600);
+</script>
+</body>
+</html>
